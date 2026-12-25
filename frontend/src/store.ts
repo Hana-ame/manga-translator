@@ -158,7 +158,6 @@ class WorkbenchStore {
       patch.view = 'blocks';
       patch.tool = 'select';
       patch.needsFit = true;
-      patch.dirty = false;
     }
     this.set(patch);
     if (opts.resetView) {

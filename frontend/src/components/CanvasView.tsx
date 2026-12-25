@@ -303,7 +303,7 @@ export default function CanvasView() {
     return a.order - b.order;
   });
 
-  const imgSrc = imageUrl(project.id, page, effectiveView);
+  const imgSrc = imageUrl(project.id, page, effectiveView === 'rendered' ? 'rendered' : 'original');
   const cursor = spaceDown ? (drag?.kind === 'pan' ? 'grabbing' : 'grab') : interactive && tool === 'draw' ? 'crosshair' : 'default';
 
   return (
