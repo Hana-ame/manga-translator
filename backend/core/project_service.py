@@ -7,6 +7,7 @@ import os
 import re
 import shutil
 import threading
+import time
 import uuid
 import zipfile
 from datetime import datetime, timezone
@@ -113,7 +114,7 @@ class ProjectService:
             if not self.projects_dir.exists():
                 return out
             for d in sorted(self.projects_dir.iterdir(), key=lambda p: p.name):
-                if not d.is_dir():
+                if not d.is_dir() or d.name.startswith("."):
                     continue
                 pj = read_json(d / "project.json")
                 if not isinstance(pj, dict) or "id" not in pj:
@@ -172,9 +173,34 @@ class ProjectService:
     def delete_project(self, pid: str) -> None:
         with self.lock:
             d = self.project_dir(pid)
-            if not d.is_dir():
+            if not (d / "project.json").is_file():
                 raise KeyError(pid)
-            shutil.rmtree(d)
+            # Windows keeps a file handle open for a few ms while a streamed image
+            # response is being finalised; retry before giving up.
+            last_exc: Optional[BaseException] = None
+            for _ in range(25):
+                try:
+                    shutil.rmtree(d)
+                    return
+                except FileNotFoundError:
+                    return
+                except OSError as exc:
+                    last_exc = exc
+                    time.sleep(0.06)
+            # Last resort: make the project disappear from the API immediately
+            # (project.json gone), then move residue into a hidden trash folder.
+            try:
+                (d / "project.json").unlink()
+            except OSError:
+                pass
+            trash = d.parent / f".trash_{d.name}_{uuid.uuid4().hex[:4]}"
+            try:
+                os.replace(d, trash)
+                shutil.rmtree(trash, ignore_errors=True)
+            except OSError:
+                shutil.rmtree(d, ignore_errors=True)
+            if (d / "project.json").exists():
+                raise RuntimeError(f"删除项目失败：{last_exc}")
 
     # --------------------------------------------------------------- importing
     def _read_zip(self, data: bytes) -> List[Tuple[str, bytes]]:

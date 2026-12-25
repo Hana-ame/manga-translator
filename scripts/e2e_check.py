@@ -10,6 +10,7 @@ append, batch job, three export formats, and restart persistence.
 """
 from __future__ import annotations
 
+import gc
 import io
 import json
 import subprocess
@@ -210,7 +211,8 @@ def main() -> int:
     check(persisted["pages"][1]["blocks"][0]["translated_text"] == "真的吗！？", "translations persist across app restart")
     check(persisted["glossary"].get("先輩") == "前辈", "glossary persists across app restart")
 
-    # 12. delete project
+    # 12. delete project (release streamed image responses first; Windows keeps handles briefly)
+    gc.collect()
     r = c.delete(f"/api/projects/{pid}")
     check(r.status_code == 200 and c.get(f"/api/projects/{pid}").status_code == 404, "DELETE project removes it")
 
