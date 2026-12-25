@@ -1,0 +1,19 @@
+__pycache__/
+*.py[cod]
+*.log
+.venv/
+venv/
+.DS_Store
+
+# frontend deps / local dev output
+node_modules/
+frontend/node_modules/
+frontend/dist/
+
+# frontend build output is produced on GitHub Actions and downloaded as an artifact
+backend/static/
+!backend/static/.gitkeep
+
+# local runtime data & generated samples
+workspace/
+samples/
